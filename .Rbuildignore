@@ -1,2 +1,5 @@
 ^README\.md$
 ^LICENSE\.md$
+^data-raw$
+^example_animation\.R$
+^\.example_animation\.gif$

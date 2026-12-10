@@ -24,13 +24,32 @@ test_that("constant variables are ignored rather than breaking scaling", {
 
 test_that("similarity is a symmetric kernel with ones on the diagonal", {
   z = whiten(toy_problem()$env, q = 1)
-  k = similarity(z, bw_mult = 1)
+  k = similarity(z)
   expect_equal(unname(diag(k)), rep(1, nrow(z)))
   expect_equal(k, t(k))
   expect_true(all(k > 0 & k <= 1))
 })
 
-test_that("a wider bandwidth makes distinct sites more similar", {
-  z = whiten(toy_problem()$env, q = 1)
-  expect_gt(similarity(z, 3)[1, 2], similarity(z, 1)[1, 2])
+test_that("similarity falls steadily with environmental distance", {
+  z = cbind(c(0, 0.1, 0.5, 2, 8))
+  k = similarity(z)[1, ]
+  expect_true(all(diff(k) < 0))
+})
+
+test_that("similarity stays informative at both fine and broad scales", {
+  # fine scale: close neighbours are clearly more similar than moderately close
+  # ones; broad scale: far sites still differ in similarity, rather than all
+  # sitting at ~0 as with a single narrow kernel
+  z = cbind(c(0, 0.1, 0.2, 5, 10))
+  k = similarity(z)
+  expect_gt(k[1, 2] - k[1, 3], 0.05)
+  expect_gt(k[1, 4] - k[1, 5], 0.05)
+})
+
+test_that("exact duplicate sites do not collapse the kernel", {
+  z = cbind(c(0, 0, 0, 1, 2, 3))
+  k = similarity(z)
+  expect_true(all(is.finite(k)))
+  expect_equal(k[1, 2], 1)
+  expect_lt(k[1, 4], 1)
 })

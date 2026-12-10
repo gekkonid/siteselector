@@ -7,6 +7,7 @@ Description: Orders candidate sampling sites so that collecting down the list
     elimination on a similarity kernel in whitened environment space.
 License: AGPL (>= 3)
 Encoding: UTF-8
+LazyData: true
 Imports: stats
 Suggests: testthat (>= 3.0.0)
 Config/testthat/edition: 3

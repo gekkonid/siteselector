@@ -12,6 +12,11 @@
 #' This gives a nested ranking, whereby the top `k` sites are near-opimal for
 #' any given `k`.
 #'
+#' Environmental similarity between sites averages Gaussian kernels over a range
+#' of scales, from the typical gap between neighbouring sites to the full spread
+#' of the data. Broad scales make the top few sites span each species'
+#' environmental range; fine scales make longer lists fill that range evenly.
+#'
 #' @param species Sites x species matrix of presence or abundance (we only
 #'   consider presence, i.e. all values > 0 are equivalent). Species absent
 #'   from all sites are ignored. Row names are the site ids.
@@ -29,15 +34,12 @@
 #'   than this many sites. Beyond some point, this will be impossible, so once
 #'   no site can be dropped without this constrait it is ignored.
 #' @param q Proportion of environmental variance to keep after whitening. 
-#' @param bw_mult Kernel bandwidth as a multiple of the median
-#'   nearest-neighbour distance. Sites closer than this are treated as the same
-#'   environment.
 #'
 #' @return A data frame with one row per site: `site`, `rank` (1 = least
 #'   redundant), `loss`, and `weight`.
 #' @export
 #' @importFrom stats setNames
-rank_sites = function(species, env, weights = NULL, min_sites = 0, q = 0.9, bw_mult = 1) {
+rank_sites = function(species, env, weights = NULL, min_sites = 0, q = 0.9) {
   species = as.matrix(species)
   env = as.matrix(env)
   ids = rownames(species)
@@ -49,7 +51,7 @@ rank_sites = function(species, env, weights = NULL, min_sites = 0, q = 0.9, bw_m
   if (ncol(species) == 0) stop("no species are held by any site", call. = FALSE)
   presence = (species > 0) * 1
 
-  kernel = similarity(whiten(env, q), bw_mult)
+  kernel = similarity(whiten(env, q))
   res = backward_order(kernel, presence, min_sites, weights)
   if (!is.na(res$floor_released_at)) {
     warning("min_sites cannot be kept below k = ", res$floor_released_at,

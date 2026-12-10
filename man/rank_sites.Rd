@@ -2,45 +2,53 @@
 % Please edit documentation in R/rank_sites.R
 \name{rank_sites}
 \alias{rank_sites}
-\title{Rank sites by how little their loss would cost}
+\title{Rank sites through backward elimination of redundancy}
 \usage{
-rank_sites(species, env, weights = NULL, min_sites = 5, q = 0.9, bw_mult = 1)
+rank_sites(species, env, weights = NULL, min_sites = 0, q = 0.9)
 }
 \arguments{
-\item{species}{Sites x species matrix of presence (values > 0). Species held
-by no site are ignored. Row names are the site ids.}
+\item{species}{Sites x species matrix of presence or abundance (we only
+consider presence, i.e. all values > 0 are equivalent). Species absent
+from all sites are ignored. Row names are the site ids.}
 
 \item{env}{Sites x environment numeric matrix without `NA`, with the same
-row names as `species` (in any order).}
+row names as `species` (in any order). These need not be normalised or
+decorrelated, as all computation happens on a whitened subset of these
+variables (i.e. a PCA space explainging a proportion, `q`, of the overall
+variance)}
 
-\item{weights}{Optional vector of preferences, named by site, default 1. A
-site with weight `w` is kept until its loss is `w` times smaller than an
-unweighted site's, so it breaks ties towards the site rather than
-overriding real redundancy.}
+\item{weights}{Optional vector of site preferences, named by site, default 1. The
+redundancy of sites are multiplied by these weights, e.g. a site with
+weight 3 can be three times as redundant as a site with weight 1 before it
+is removed. Can be given for a subset of sites (e.g. `c(site2=3,
+site6=4)`); other values will be filled as 1.}
 
-\item{min_sites}{Do not drop a site while that would leave a species it holds
-with fewer than this many sites. Ignored (with a warning) once no site can
-be dropped without breaking it.}
+\item{min_sites}{Avoid droping a site if that would leave a species fewer
+than this many sites. Beyond some point, this will be impossible, so once
+no site can be dropped without this constrait it is ignored.}
 
 \item{q}{Proportion of environmental variance to keep after whitening.}
-
-\item{bw_mult}{Kernel bandwidth as a multiple of the median nearest-neighbour
-distance. Sites closer than this are treated as the same environment.}
 }
 \value{
-A data frame with one row per site: `site`, `rank` (1 = collect
-  first), `loss` (coverage lost when it was dropped, 0 for the
-  last-dropped sites that were never the sole cover) and `weight`.
+A data frame with one row per site: `site`, `rank` (1 = least
+  redundant), `loss`, and `weight`.
 }
 \description{
-Sites are removed one at a time, always dropping the site whose loss costs
-least coverage, so the reverse of the removal order is a nested collection
-order: the top `k` sites are a good design for any `k`.
+This function uses a backward elimination algorithm to order a set of sites
+by their environmental redundancy. A site is redundant if it adds little
+environmental range, summed across species. Therefore, we define the most
+redundant site as the site that, in whitened environmental space, has the
+smallest distance to its nearest environmental neighbour, summed across
+species (and evaluated independently for each species). This metric rewards
+sites that are both environmentally distinct and speciose.
 }
 \details{
-Coverage is, for each species, the mean over the sites holding it of the
-similarity to the nearest retained site holding it, summed over species. It
-never falls when a site is added, so a redundant site costs zero rather than
-going negative (unlike effective sample size, which is not monotone), and
-averaging per species means a rare species counts as much as a common one.
+Sites are removed one at a time, always dropping the most redundant site.
+This gives a nested ranking, whereby the top `k` sites are near-opimal for
+any given `k`.
+
+Environmental similarity between sites averages Gaussian kernels over a range
+of scales, from the typical gap between neighbouring sites to the full spread
+of the data. Broad scales make the top few sites span each species'
+environmental range; fine scales make longer lists fill that range evenly.
 }

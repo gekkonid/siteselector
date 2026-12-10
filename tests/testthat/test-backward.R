@@ -50,7 +50,7 @@ naive_order = function(kernel, presence, weights) {
 test_that("incremental elimination matches recomputing coverage from scratch", {
   for (seed in 1:5) {
     prob = toy_problem(n_sites = 14, n_species = 5, seed = seed)
-    kernel = similarity(whiten(prob$env, q = 0.9), bw_mult = 1)
+    kernel = similarity(whiten(prob$env, q = 0.9))
     weights = runif(14, 0.5, 3)
     res = backward_order(kernel, prob$species, min_sites = 0, weights = weights)
     expect_equal(res$order, naive_order(kernel, prob$species, weights), info = paste("seed", seed))
@@ -63,7 +63,7 @@ test_that("the species floor protects sites until nothing else can go", {
   n = 8
   presence = cbind(common = rep(1, n), rare = c(1, 1, rep(0, n - 2)))
   set.seed(4)
-  kernel = similarity(whiten(matrix(rnorm(n * 3), n), q = 1), 1)
+  kernel = similarity(whiten(matrix(rnorm(n * 3), n), q = 1))
 
   res = backward_order(kernel, presence, min_sites = 2, weights = rep(1, n))
 

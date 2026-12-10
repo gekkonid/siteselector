@@ -11,16 +11,20 @@ whiten = function(env, q) {
   sweep(pca$x[, seq_len(k), drop = FALSE], 2, pca$sdev[seq_len(k)], "/")
 }
 
-# Gaussian similarity, ~1 within a bandwidth of each other and ~0 far apart. The
-# median nearest-neighbour distance is a natural yardstick for "same
-# environment".
-similarity = function(z, bw_mult) {
+# Multi-scale Gaussian similarity: the mean of Gaussian kernels whose bandwidths
+# double from the typical gap between neighbouring sites up to the full spread
+# of the data. When few sites remain, the broad kernels dominate and reward
+# covering the whole range; when many remain, the narrow kernels reward filling
+# gaps evenly. A single bandwidth would favour one at the expense of the other.
+similarity = function(z) {
   d = as.matrix(stats::dist(z))
   nearest = d
   diag(nearest) = Inf
-  sigma = bw_mult * stats::median(apply(nearest, 1, min))
-  if (!is.finite(sigma) || sigma <= 0) sigma = max(d) / 10
-  exp(-d^2 / (2 * sigma^2))
+  nearest = apply(nearest, 1, min)
+  # exact duplicates have no gap, so they cannot set the finest scale
+  finest = stats::median(nearest[nearest > 0])
+  sigmas = finest * 2^(0:floor(log2(max(d) / finest)))
+  Reduce(`+`, lapply(sigmas, function(s) exp(-d^2 / (2 * s^2)))) / length(sigmas)
 }
 
 
