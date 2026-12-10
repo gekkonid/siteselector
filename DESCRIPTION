@@ -1,10 +1,9 @@
 Package: siteselector
 Title: Rank Sampling Sites by Environmental Coverage of Target Species
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("K.D.", "Murray", email = "foss@kdmurray.id.au", role = c("aut", "cre"))
-Description: Orders candidate sampling sites so that collecting down the list
-    covers each target species' environmental range, using backward
-    elimination on a similarity kernel in whitened environment space.
+Description: Rank possible sampling sites to maximise environmental coverage of
+    targeted species for multi-species plant ecological studies.
 License: AGPL (>= 3)
 Encoding: UTF-8
 LazyData: true
